@@ -2,232 +2,246 @@
 
 ![Glyph logo](assets/brand/glyph_logotext.png?raw=true)
 
-Glyph is a family of small Polish decoder-only Transformers trained from scratch
-on a single home GPU. No cluster, no cloud budget — one graphics card, overnight
-runs, and a simple question: how good a Polish language model can you grow in a
-homelab, and what does every step of that actually look like?
+**An independent research project exploring efficient, Polish-first language models trained from scratch.**
 
-This repo is the full lab notebook: model code, the dataset pipeline with all
-its iterations, training and evaluation scripts, per-version data audits, and
-the honest results — including the failures.
+[Project website & demo](https://glyph.maksu.online/) · [Research roadmap](#research-roadmap)
 
-## Highlights
+Glyph investigates how much linguistic competence, factual knowledge and conversational ability can be learned by a small language model under a limited compute budget. The project began with a consumer GPU in a home lab and has grown into an experimental platform for studying data quality, training efficiency, model architecture and post-training.
 
-- **Real models, real training runs** — Glyph-27M trained for 200,000 steps;
-  Glyph-100M v2.4.2 reached a 15,000-step checkpoint (~246M tokens).
-- **Dataset work is the main character** — the Polish mixture was rebuilt and
-  audited through versions v2–v2.5, with accept/reject samples published for
-  every source, so you can see exactly what the models ate.
-- **Everything measured** — fixed Polish evaluation prompts, an external judge
-  model kept strictly out of the training loop, and transcripts committed to
-  `reports/`.
-- **Consumer hardware, honest constraints** — a single RX 5500 XT (8 GB VRAM)
-  dictated the batch sizes, the schedule design, and the overnight-only
-  training windows.
+The objective is not to fine-tune an existing foundation model. Glyph's foundation weights originate from random initialization, and successive generations are trained from scratch or continued from earlier Glyph checkpoints. External models may assist with data preparation, synthetic data generation and evaluation.
 
-## Why "Glyph"?
+## Current generation: Glyph 3
 
-The name carries its own justification. English *glyph* arrives via French
-*glyphe* from Greek *γλυφή* (*glyphē*) — "a carving, an engraved mark" — and
-that from *γλύφω* (*glyphō*), "to carve, to cut, to engrave". Every layer of
-that lineage maps onto what this project does:
+Glyph 3 completed pretraining in September 2026 and its first successful instruction-format fine-tuning experiment in October 2026.
 
-- **Carving, not building.** Nobody assembles a model the way you assemble
-  furniture. Training presses an entire written language down into millions
-  of weights — the Polish language, engraved into matrices. And doing it on
-  a single home GPU, against datacenter-scale labs, is hand engraving next
-  to a printing press: slower, smaller, every cut visible in the open.
-- **Cutting, not reading.** The tokenizer never understands a word; byte-pair
-  encoding slices text into subword fragments and the model shuffles those
-  fragments to imitate speech. Tokens are the machine's glyphs — cut marks
-  traded for the appearance of meaning.
-- **A shared word.** Polish already owns this one: *glif* is the native term
-  for the visible shape of a character. No translation needed, pronounced
-  identically in both languages — fitting for a Polish-first project.
-- **A measure of honesty.** AI products name themselves after gods and cosmic
-  forces. This is a 27-million-parameter model that repeats itself and loses
-  the thread. A glyph is small and handmade — and a writing system is nothing
-  but glyphs accumulated, which is the whole roadmap: 27M, then 100M, then
-  whatever cleaner data allows.
-- **Form before meaning.** A glyph is pure shape with no guaranteed
-  understanding behind it — and whether next-token prediction amounts to
-  comprehension is precisely the question the evaluations here keep probing.
-  The name states the question instead of pretending to answer it. (For an
-  LLM, that supposed weakness — "more sign than intelligence" — is exactly
-  the point.)
+| Metric | Glyph 3 |
+|---|---:|
+| Unique parameters | 97.65M |
+| Training corpus (v2.5.1) | ~1.24B tokens |
+| Cumulative pretraining tokens | 1.76B |
+| Optimizer steps | 107,460 |
+| Context length | 512 tokens |
+| Vocabulary | 16,000 |
+| Final pretraining validation loss | 2.873 |
+| GPU | AMD Radeon RX 5500 XT, 8 GB |
+| Measured training throughput | ~2,890 tokens/s |
+| Continued pretraining duration | ~6.1 days |
 
-The logo follows the same logic: a pen nib drawn as the letter G — the tool
-that makes glyphs, signing the project with its own initial.
+The latest generation demonstrates substantially improved language modeling and response termination, but its factual accuracy and conversational abilities remain limited. It is a research prototype, not a production assistant.
 
-## Models
+The [project website](https://glyph.maksu.online/) documents the latest experimental results, architecture, training curves and example generations, including unsuccessful answers. Some implementation notes and historical reports in this repository predate Glyph 3.
 
-| Model | Parameters | Context | Status |
-|---|---|---|---|
-| Glyph-27M Base | 27.2M (19.0M unique) | 256 | done — 200k steps, 2026-05-22 |
-| Glyph-27M SFT v0 | 27.2M | 256 | done — 1-epoch instruction experiment |
-| Glyph-100M v2.4.2 | 97.7M unique / 109.9M logical | 512 | 15k checkpoint, evaluation pending |
-| Glyph-100M v2.5 | ~98M | 512 | dataset rebuild in progress |
+## Model history
 
-A live demo of the small model runs at
-[glyph.maksu.online](https://glyph.maksu.online/).
+| | Glyph 1 | Glyph 2 | Glyph 3 |
+|---|---:|---:|---:|
+| Unique parameters | 19.02M | 97.65M | 97.65M |
+| Parameters with tied weights counted twice | 27.21M | 109.94M | 109.94M |
+| Transformer layers | 6 | 12 | 12 |
+| Hidden size | 512 | 768 | 768 |
+| Attention heads | 8 | 12 | 12 |
+| Context length | 256 | 512 | 512 |
+| Training corpus | 5.13B (legacy) | ~233M (v2.4.2) | ~1.24B (v2.5.1) |
+| Tokens processed in pretraining | 1.64B | ~246M | 1.76B (cumulative) |
+| Optimizer steps | 200,000 | 15,000 | 107,460 |
+| Instruction tuning | SFT v0, 1,500 examples | Smoke experiments | SFT v1, 5,000 examples |
+
+- **Glyph 1 (May 2026):** proof of the complete training pipeline, from tokenization and pretraining to inference and instruction tuning.
+- **Glyph 2 (July–August 2026):** a larger model, cleaner data and a 15,000-step checkpoint; part of the training used a Kaggle P100.
+- **Glyph 3 (September–October 2026):** continued pretraining from Glyph 2 on a substantially larger and cleaner corpus, followed by instruction tuning.
+
+Glyph 2 and Glyph 3 share the same architecture and tokenizer. Their differences reflect the data and training process rather than an increase in model capacity.
 
 ## Architecture
 
-Both models are decoder-only Transformers (PyTorch) with tied input/output
-embeddings and a shared SentencePiece BPE tokenizer with a 16,000-token vocabulary.
+The existing models are GPT-2-style decoder-only Transformers implemented in PyTorch without relying on Hugging Face Transformers for the model or training loop.
 
-**Glyph-27M**
+### Glyph 3
 
-| Field | Value |
+| Component | Configuration |
 |---|---|
-| Layers | 6 |
-| Attention heads | 8 |
-| Hidden size | 512 |
-| FFN width | 2048 |
-| Context length | 256 tokens |
-| Vocabulary | 16,000 |
-| Dropout | 0.1 |
-| Parameters | 27.21M counted, ~19.02M unique |
-
-**Glyph-100M (v2.4.x)**
-
-| Field | Value |
-|---|---|
-| Layers | 12 |
-| Attention heads | 12 |
+| Transformer blocks | 12 |
 | Hidden size | 768 |
-| FFN width | 3072 |
-| Context length | 512 tokens |
-| Vocabulary | 16,000 |
+| Attention | Causal multi-head attention, 12 heads × 64 dimensions, SDPA |
+| Feed-forward network | 768 → 3072 → 768, GELU |
+| Normalization | Pre-LayerNorm |
+| Positional encoding | Learned positional embeddings |
+| Input/output embeddings | Tied |
+| Linear layer biases | None |
+| Initialization | Normal distribution, standard deviation 0.02; scaled residual initialization |
 | Dropout | 0.1 |
-| Parameters | 97.65M unique / 109.94M logical |
+| Context length | 512 tokens |
+| Vocabulary | 16,000 SentencePiece BPE tokens |
 
 Model definitions live in `model/`; variants and hyperparameters in `config.py`.
 
-## Tokenizer
+### Tokenizer
 
-A single SentencePiece BPE tokenizer serves the whole family: 16,000 tokens,
-trained on Polish text, stored as `uint16` token streams. Keeping one tokenizer
-across model sizes means datasets stay comparable between generations — when
-v2.4.2 and v2.5 report different quality, the difference is the data and the
-training, not a new vocabulary.
+The three generations share a Polish-oriented SentencePiece BPE vocabulary of 16,000 tokens, with NFKC normalization. Tokenized corpora are stored as `uint16` streams. This shared tokenizer makes comparisons of per-token validation loss between Glyph 2 and Glyph 3 meaningful when the validation data and methodology are identical.
 
-## Data
+The instruction format uses `<|user|>`, `<|assistant|>` and `<|end|>` tokens. The current tokenizer has no byte fallback.
 
-The dataset is where most of this project's effort went. The Polish pretraining
-mixture went through successive rebuilds (v2 → v2.5), drawing on Polish
-Wikipedia, books (Wolne Lektury), web crawls (mC4/OSCAR-style fallbacks), and
-— for v2.5 — large educational PDF and web collections. Each version is
-documented in `data/reports/` with statistics and per-source accept/reject
-samples, so nothing about the models' diet is a mystery.
+## Pretraining data
 
-The v2.5 rebuild pipeline (`scripts/`) runs as explicit stages:
+Data quality has been a central focus of the project. Successive corpus rebuilds explored source-specific filtering, document inspection, deduplication and domain balancing.
+
+Glyph 3 uses the v2.5.1 mixture, assembled from FineTextPL-Edu and selected material retained from the Glyph 2 corpus.
+
+| Source | Approximate share of corpus |
+|---|---:|
+| FineTextPL-Edu: educational PDFs | 54.7% |
+| FineTextPL-Edu: educational web pages | 35.6% |
+| Retained Glyph 2 corpus: Wikipedia, literature, parliamentary text | 9.6% |
+
+The FineTextPL-Edu acquisition involved approximately 283 GB of Parquet files. After filtering and deduplication, the final training corpus contained approximately 1.24 billion tokens.
+
+The dataset pipeline follows explicit stages:
 
 ```text
-download → filter → tokenize/chunk → MinHash dedup → cross-ref → build
+download → filter → tokenize/chunk → MinHash dedup → cross-reference → build
 ```
 
-with a progress monitor tracking every stage. Target: roughly 715M clean
-Polish tokens. The v2.4.2 mixture it replaces carried 231.5M training tokens
-plus a 1.18M-token validation holdout.
+Historical dataset audits and accepted/rejected document samples are maintained under `data/reports/`.
 
-Guiding lessons, learned the hard way:
+Three lessons from the earlier experiments:
 
-- **Volume without filtering is noise.** Early mixtures were big and bad;
-  aggressive per-source filtering beat raw size every time.
-- **Audit with your eyes.** Every source ships accepted *and rejected* sample
-  texts — statistics alone hid entire classes of garbage (slide decks,
-  truncated lines, machine-generated filler).
-- **Dedup is not optional.** Near-duplicate web text measurably wastes
-  training; MinHash dedup is a permanent pipeline stage now.
+- **Filtering matters more than raw volume.** A larger corpus is not automatically a better corpus.
+- **Inspect actual samples.** Aggregate statistics alone can conceal entire classes of low-quality documents, broken extraction and boilerplate.
+- **Deduplication is essential.** Near-duplicate documents waste a limited training budget.
 
 ## Training
 
-**Glyph-27M** trained with a classic recipe:
+Glyph 3 continued from the Glyph 2 v2.4.2 checkpoint at step 15,000. Training proceeded through the stable phase of a warmup–stable–decay (WSD) schedule and a final approximately 12,000-step linear learning-rate decay, ending at step 107,460.
 
-| Field | Value |
+| Hyperparameter | Glyph 3 |
 |---|---|
-| Batch size | 32 |
-| Steps | 200,000 |
-| LR | 3e-4 → 3e-5, 2,000-step warmup |
-| Optimizer | AdamW (0.9, 0.95), weight decay 0.1 |
+| Optimizer | AdamW, β1 = 0.9, β2 = 0.95 |
+| Weight decay | 0.1 |
+| Stable learning rate | 2 × 10⁻⁴ |
+| Decay target | 2 × 10⁻⁵ |
+| Microbatch | 4 sequences |
+| Gradient accumulation | 8 steps |
+| Effective batch | 16,384 tokens |
 | Gradient clipping | 1.0 |
-| Eval / checkpoint cadence | every 500 / 1,000 steps |
+| Precision | FP32 |
+| Checkpoint interval | 180 steps |
+| Hardware power limit | 80 W (GPU) |
 
-**Glyph-100M** moved to a warmup–stable–decay (WSD) schedule in `train.py`,
-with short cooldown branches (`scripts/run_decay_branch.sh`) spun off from
-main-line checkpoints for evaluation. The 8 GB VRAM ceiling shaped the setup:
-effective batch 16,384 tokens (micro-batch 4 × 512 × 8 accumulation steps) is
-stable, batch 8 is tight, batch 16 OOMs — all verified by smoke test before
-any long run.
+The continued pretraining run used a single RX 5500 XT with 8 GB VRAM, Docker and ROCm nightly builds for `gfx1012`, a GPU not officially supported by ROCm. The reported throughput was approximately 2,890 tokens/s.
 
-Long runs train overnight, when power is cheap and the fan noise bothers no
-one. The schedule, power caps and fan behavior are tuned from measured
-power→noise curves, not guesses.
+### Domain-level validation
 
-**Glyph-27M SFT v0** (2026-05-25) tested whether 1,500 curated synthetic
-instruction examples, one epoch, 90/10 split, could teach the 27M model to at
-least answer in the right shape (train loss 2.38, val 2.06). Verdict: format
-improved, instruction quality stayed weak — capacity, not data, was the wall.
-Base-vs-SFT comparison transcripts are in `eval/sft-v0/`.
+Reported cross-entropy loss on fixed validation samples of 128 blocks of 512 tokens per domain (lower is better):
 
-## Evaluation
+| Domain | Glyph 2 | Before decay | Glyph 3 |
+|---|---:|---:|---:|
+| Educational PDFs | 4.22 | 3.04 | **2.87** |
+| Educational web pages | 4.04 | 3.14 | **2.97** |
+| Wikipedia | 3.37 | 3.28 | **3.06** |
+| Parliamentary text | 3.79 | 3.44 | **3.26** |
+| Wolne Lektury | 3.79 | 3.87 | **3.67** |
+| Novels | 3.99 | 4.11 | **3.92** |
 
-Base models are evaluated as continuation models, not chatbots: fixed Polish
-prompts (`eval/`), sampled with temperature/top-k/top-p controls
-(`generate.py`), graded by a separate larger model acting purely as judge —
-never part of the gradient loop. Eval transcripts and judge reports are
-committed under `reports/`, including the domain-loss and checkpoint-comparison
-studies from the v2.3/v2.4 eras. A `tests/` suite covers generation/sampling
-behavior and dataset-build invariants, so refactors can't silently change what
-the model emits or what the pipeline produces.
+All six domains improved by the end of training relative to Glyph 2. Literature initially regressed during continued pretraining, then recovered during the decay phase. These observations are descriptive; a controlled experiment would be required to isolate the effects of the learning-rate schedule from additional training and the changed corpus.
+
+## Post-training: Glyph 3 SFT v1
+
+The first Glyph 3 instruction-tuning dataset contains 5,000 custom synthetic question–answer pairs generated with Claude Haiku in 20 batches of 250. A validation and review pass corrected 613 examples.
+
+| Setting | Value |
+|---|---|
+| Training / validation / test | 4,500 / 250 / 250 |
+| Epochs | 3 |
+| Learning rate | 1 × 10⁻⁵ |
+| Effective batch | 4 examples |
+| Best checkpoint | Step 2,500 |
+| Validation loss | 2.12 |
+| Training time | ~16 minutes |
+
+The loss is computed on assistant-response tokens, with prompt tokens masked. Greedy decoding was used for the reported behavioral evaluation.
+
+| Behavioral metric | Before SFT | After SFT |
+|---|---:|---:|
+| Terminates generation | 0% | **99.6%** |
+| Repetition loops | 73% | **7.6%** |
+| Refusal on factual prompts | 9% | 87% |
+| Average response length | 80 tokens (generation limit) | 21 tokens |
+
+These are behavioral metrics, not measurements of factual correctness. The high refusal rate is not evidence of reliable uncertainty calibration. Glyph 3 can produce grammatical Polish and appropriately structured answers while confusing even basic concepts.
+
+## Evaluation and limitations
+
+Base models are evaluated as continuation models; instruction-tuned checkpoints are evaluated separately. Existing evaluation work includes fixed Polish prompts, held-out validation loss, domain-level analysis, qualitative generations and external model-assisted judging.
+
+Current limitations include:
+
+- Unreliable factual recall, including common scientific and technical concepts.
+- Repetition, topic drift and weak semantic consistency.
+- A short 512-token context and no validated multi-turn conversational capability.
+- Over-refusal and uncalibrated confidence.
+- No comprehensive safety alignment or production reliability guarantees.
+
+Glyph should not be used for safety-critical applications or relied upon for factual, medical, legal or financial advice. The next research phase will prioritize factual accuracy, natural Polish, grounded comprehension and multi-turn dialogue rather than response formatting alone.
+
+## Research roadmap
+
+The project develops one primary model generation at a time. The following are planned experiments and research objectives, not completed results or commitments to a specific architecture.
+
+### Glyph 3.5 — experimental platform
+
+- Continue from the existing Glyph 3 Base checkpoint, preserving the 97.65M-parameter architecture and tokenizer as a controlled reference.
+- Investigate TPU training using JAX/XLA and/or PyTorch-compatible tooling, BF16, distributed execution and portable checkpointing.
+- Benchmark real throughput, memory use, numerical stability and compute efficiency.
+- Compare improved natural-data mixtures, AI-assisted quality filtering and project-generated synthetic data at controlled compute budgets.
+- Develop an independent Polish evaluation suite covering factual knowledge, language quality, comprehension, dialogue and uncertainty.
+- Benchmark against Gemma 3 270M and 1B; explore multi-turn SFT and context extension.
+
+### Glyph 4 — next-generation model
+
+The central research question is how capable a sub-billion-parameter, Polish-first language model can become through architectural innovation, careful data curation and compute-efficient training.
+
+Candidate research directions:
+
+- Dense hybrid sequence modeling, including Gated DeltaNet and gated grouped-query attention.
+- Deep-and-narrow architectures, RMSNorm, QK normalization, RoPE and SwiGLU.
+- Attention-based residual connections, alternative optimizers such as Muon, and auxiliary multi-token prediction.
+- A new Polish–English tokenizer with Polish as the primary language.
+- A larger curated corpus of natural text, supplemented with independently generated, traceable synthetic data and verifiable tasks.
+- Long-context training, with a target context window of 32,768 tokens, and genuine multi-turn conversation.
+- Training from random initialization and measuring performance against small open-weight reference models.
+
+Exact model size, architecture, data mixture and training budget remain open until the Glyph 3.5 experiments and hardware benchmarks are complete. No mixture-of-experts model is currently planned.
+
+TPU infrastructure is being investigated for the next research phase. Access to research compute has not yet been established. The goal is to publish reproducible methodology, architecture, training and evaluation results, performance measurements and, where licensing permits, model weights and data artifacts.
 
 ## Repository layout
 
 ```text
-├── train.py            # training loop (WSD schedule, checkpointing, resume)
-├── generate.py         # sample continuations from a checkpoint
-├── finetune.py         # supervised fine-tuning path
-├── model/              # Transformer definition
-├── config.py           # model variants + hyperparameters
-├── scripts/            # dataset pipeline + eval/scheduling utilities
-├── eval/               # fixed Polish prompts, base-vs-SFT comparisons
-├── tests/              # generation/sampling + dataset regression tests
-├── reports/            # samples, judge transcripts, data audits
-├── data/reports/       # per-mixture dataset lineage (v2–v2.5)
-├── docs/               # runbook, 100M plan, SFT spec, hardware notes
-├── MODEL_CARD.md       # model card (27M + 100M)
-└── CHANGELOG.md        # project history
+├── train.py            # pretraining, scheduling, checkpointing
+├── generate.py         # base model generation
+├── finetune.py         # supervised fine-tuning
+├── model/              # Transformer implementation
+├── config.py           # model and training configurations
+├── scripts/            # data pipeline and research utilities
+├── eval/               # evaluation prompts and experiments
+├── tests/              # regression tests
+├── reports/            # historical results and transcripts
+├── data/reports/       # historical dataset audits
+├── docs/               # research notes and training runbooks
+├── MODEL_CARD.md       # historical Glyph-27M model card
+└── CHANGELOG.md        # historical project changes
 ```
 
-Start with `docs/glyph-100m-plan.md` for where the project is going,
-`docs/training-runbook.md` for how runs are operated, and `data/reports/` for
-what the models were fed.
+Useful starting points: [training runbook](docs/training-runbook.md), [original 100M plan](docs/glyph-100m-plan.md), [dataset reports](data/reports/) and the [project website](https://glyph.maksu.online/) for the latest generation.
 
-## Limitations
+## Why Glyph?
 
-Read this before getting excited. These are small base models:
+A glyph is a written mark. The name originates in the Greek word for a carving or engraved mark, and its Polish equivalent, *glif*, carries the same meaning.
 
-- phrase loops and repetition, topic drift after a few sentences
-- confident hallucinations — useless for factual Q&A
-- short context (256 / 512 tokens), weak long-range coherence
-- template-ese absorbed from web data
-- no safety alignment, no RLHF — not for medical, legal, financial, or
-  safety-critical use, not for unsupervised public exposure
+Language model training engraves statistical structure into matrices of weights; tokenization divides text into smaller symbols. A small model is therefore a collection of glyphs learning how to assemble more glyphs. The name reflects the project's central question: how far can the prediction of written symbols develop into useful language competence?
 
-The SFT variant improves answer *shape*, not answer *quality*.
+The logo is a pen nib drawn as the letter G.
 
-## Roadmap
+## Research artifacts
 
-1. Finish the v2.5 mixture rebuild (download → build, ~715M tokens).
-2. Evaluate the frozen v2.4.2 15k checkpoint; decide continue-vs-restart.
-3. Train Glyph-100M on v2.5 with the WSD schedule.
-4. Revisit instruction tuning only once the base is worth tuning
-   (`docs/sft-v0.1-spec.md` sketches the next attempt).
-
-## What is not in this repo
-
-Checkpoints, token streams and raw datasets are gigabytes-to-terabytes and
-stay local — git carries the recipe and the lab notebook, not the artifacts.
-Nothing here will train a model on your machine without those. The code is
-published as-is: readable, hacky in places, honest about what it is.
+Large checkpoints, token streams and raw corpora are stored separately from Git. This repository documents the implementation and historical experiments; it does not currently provide every artifact required to reproduce the latest training run. Dataset and model release decisions are subject to source licenses and applicable terms.
